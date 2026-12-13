@@ -22,6 +22,8 @@ RESOURCE FINDINGS  (1 shown of 1, worst first)
 | `Find-RogueProcess.ps1` | The scanner. A single script you can paste into a console, with one-shot and watch modes. |
 | `Find-RogueProcess-GUI.ps1` | WinForms front end. Runs the scanner in the background and shows the results in sortable grids. |
 | `Find-RogueProcess-GUI.Tests.ps1` | Pester 5 tests for the GUI's logic and a real scan. |
+| `Find-RogueProcess.scheduled.ps1` | Unattended runner for Task Scheduler. Runs the CLI scanner and shows a Windows notification only when something needs you. |
+| `Find-RogueProcess.register-task.ps1` | Installs, checks, pauses or removes the two scheduled tasks. |
 
 ## Safety model
 
@@ -143,6 +145,77 @@ $p = Get-Process -Id 3188 -ErrorAction SilentlyContinue; ... elseif ([math]::Abs
 ```
 
 **Copy stop tree...** does the same with `taskkill /T`, which also ends child processes.
+
+## Scheduled monitoring
+
+Two per-user scheduled tasks run the **CLI scanner** (never the GUI) in the background. They stay read-only and send a Windows notification only when something needs you.
+
+| Task | When | What it does |
+|---|---|---|
+| `AIRogue-Pulse` | Every 10 minutes, while you are signed in | Resource checks only, in three stages (below) |
+| `AIRogue-Deep` | Daily at 12:30, and 15 minutes after each logon | Full scan: signatures, network, persistence, loaded modules |
+
+### Why this schedule
+
+- **Every 10 minutes:** a runaway growing about 1.4 GB a minute takes about 25 minutes to get from 2 GB (the first level the scanner flags) to the commit limit. A 10-minute pulse sees it at least twice in that time. The pulse is not limited to idle time or office hours, because agent leftovers grow while you work and overnight.
+- **Deep scan daily:** signatures, connections and startup items rarely change. Once a day plus each logon catches anything installed overnight or while you were away. If 12:30 clashes with a maintenance window, change `$DeepAt`.
+
+### How a pulse works
+
+1. **Quick check (about 0.1 s):** one snapshot of the process list. It goes on only if a process is close to a limit (memory, handles, threads or sustained CPU), a shell or runtime is orphaned, or RAM or committed memory is high. Most runs end here.
+2. **Watch scan (20 s):** 3 samples, 10 s apart, covering growth, leaks, current CPU, orphans and AI-agent leftovers.
+3. **Second look (45 s):** only if stage 2 found something worth an alert. An alert goes out only if both scans see the problem, so a short memory burst never alerts.
+
+### When it notifies you
+
+- A **Medium or High** resource finding
+- Memory projected to run out **within 60 minutes**
+- RAM at **92%** or more, or committed memory at **90%** or more
+- Deep scan only: a Medium or High security finding rated **confirmed** or **suspicious**
+
+Low and `heuristic` findings never notify. If the same alert is still in Action Center, a repeat updates it silently; a new or worse finding pops up.
+
+### Cost (measured on a 14-core laptop, PowerShell 5.1)
+
+| Run | Time | CPU used | Peak memory |
+|---|---|---|---|
+| Pulse, nothing near a limit (usual case) | about 4 s | about 4.5 s, mostly PowerShell start-up | small |
+| Pulse that goes to the watch scan | about 29 s | about 8 s | about 140 MB |
+| Pulse with the second look | about 80 s | about 8 s | about 170 MB |
+| Deep scan | 70-100 s | 22-38 s | about 200 MB |
+
+Every run uses below-normal priority, so your own work always wins. Only one run happens at a time, a missed run catches up after sleep, and runs launch through `conhost --headless`, so no window flashes or takes focus. On average this is about 0.05% of the CPU.
+
+### Install, pause, remove
+
+Run the register script yourself in a normal (non-admin) prompt. It needs no admin rights and stores no password; the tasks run as you, only while you are signed in.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Find-RogueProcess.register-task.ps1
+```
+
+To check, pause, resume or remove the tasks, set `$Mode` at the top of the script to `Status`, `Pause`, `Resume` or `Uninstall` and run it again. Use `Pause` during a sensitive maintenance window.
+
+Try the runner by hand:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Find-RogueProcess.scheduled.ps1 -Mode Pulse -ShowResult
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Find-RogueProcess.scheduled.ps1 -TestToast
+```
+
+### Runner settings
+
+At the top of `Find-RogueProcess.scheduled.ps1`:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `$LogPath` | `''` | Set a path to keep a one-line-per-run history. Nothing is written otherwise. |
+| `$PulseSamples` / `$PulseInterval` | `3` / `10` | Watch scan sampling |
+| `$ConfirmSamples` / `$ConfirmInterval` | `4` / `15` | Second-look sampling |
+| `$Gate*` | see script | Quick-check levels, set just below the scanner's own warning levels |
+| `$AlertMinutes`, `$AlertRamPct`, `$AlertCommitPct` | `60`, `92`, `90` | Memory alert levels |
+
+Run directly, the runner exits with `0` (nothing to report), `10` (Medium alert), `20` (High alert) or `1` (error). Task Scheduler's **Last Run Result** always shows `0`, because the headless launcher does not pass the code through. Your notifications, or the optional log, are the record.
 
 ## Tests
 
