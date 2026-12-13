@@ -1,2 +1,5 @@
-# local run history from the scheduled runner
-logs/
+# The real history log lives on the laptop (%USERPROFILE%\AIRogueDetector), never in the repo.
+# Only the template is tracked; any stray log in logs/ stays out of Git.
+logs/*
+!logs/rogue-history.template.log
+*.log.1

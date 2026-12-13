@@ -1,0 +1,9 @@
+# Time | Event | Severity | Mode | Subject | Detail | Origin | Memory | Key   (AI Rogue Process Detector history - significant events only)
+# TEMPLATE ONLY - example lines with made-up values. The real log is written by Find-RogueProcess.scheduled.ps1
+# to %USERPROFILE%\AIRogueDetector\rogue-history.log on your own machine and is never committed.
+2026-01-05 12:30:41 | DAILY   | -      | Deep  | health baseline | scanned 450; findings H0/M0/L4; top: Low pwsh.exe PID 1234 |  | RAM 48% commit 40%    | daily
+2026-01-05 14:10:22 | BURST   | HIGH   | Pulse | system memory | not confirmed by 2nd scan; 1st scan: limit in ~30 min: EXCEL.EXE PID 2345 growing 20.0 MB/s |  | RAM 50% commit 42%    | memgrow
+2026-01-05 15:20:07 | ALERT   | HIGH   | Pulse | pwsh.exe PID 3456 [Claude-Code-shell] | commit GROWING +900 MB in 23 s (39.1 MB/s = ~137 GB/hour) (+3 more signal(s)) | started 01-05 15:02; parents cmd.exe 4567 < claude.exe 5678 < claude.exe 6789; cmd pwsh.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "..." | RAM 71% commit 66%    | r|3456|638000000000000000
+2026-01-05 16:20:12 | ONGOING | HIGH   | Pulse | pwsh.exe PID 3456 [Claude-Code-shell] | for 60 min; working set 18.5 GB (>= 8 GB) (+4 more signal(s)) | started 01-05 15:02; parents cmd.exe 4567 < claude.exe 5678 < claude.exe 6789; cmd pwsh.exe -NoProfile ... | RAM 88% commit 81%    | r|3456|638000000000000000
+2026-01-05 16:40:03 | CLEARED | HIGH   | Pulse | pwsh.exe PID 3456 [Claude-Code-shell] | gone after 80 min (first alert 01-05 15:20) |  | RAM 45% commit 39%    | r|3456|638000000000000000
+2026-01-05 18:00:02 | ERROR   | -      | Pulse | stage start | Scanner setting $WatchSamples not found exactly once - scanner version mismatch. |  |                       | error

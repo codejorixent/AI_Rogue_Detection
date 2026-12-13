@@ -209,7 +209,7 @@ At the top of `Find-RogueProcess.scheduled.ps1`:
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `$HistoryPath` | `logs\rogue-history.log` | History of significant events (see below). `''` turns it off. |
+| `$HistoryPath` | `%USERPROFILE%\AIRogueDetector\rogue-history.log` | History of significant events (see below), on this laptop only. `''` turns it off. |
 | `$HistoryMaxKB` / `$RepeatMinutes` | `1024` / `60` | Log roll-over size, and how often a still-present finding is re-logged |
 | `$PulseSamples` / `$PulseInterval` | `3` / `10` | Watch scan sampling |
 | `$ConfirmSamples` / `$ConfirmInterval` | `4` / `15` | Second-look sampling |
@@ -220,7 +220,7 @@ Run directly, the runner exits with `0` (nothing to report), `10` (Medium alert)
 
 ### History log
 
-`logs\rogue-history.log`, next to the runner (git-ignored). It records **significant events only**; a quiet run writes nothing.
+`%USERPROFILE%\AIRogueDetector\rogue-history.log`, **on your laptop only**: outside the repo and outside OneDrive, so it is never committed or synced. The repo only has [`logs/rogue-history.template.log`](logs/rogue-history.template.log), which shows the format with made-up values. The log records **significant events only**; a quiet run writes nothing.
 
 | Event | When it is written |
 |---|---|
@@ -244,7 +244,7 @@ One line per event, with `|` between the columns:
 To look for patterns:
 
 ```powershell
-$h = Get-Content .\logs\rogue-history.log | Where-Object { $_ -notlike '#*' } | ForEach-Object { $c = $_ -split ' \| '; [pscustomobject]@{ Time = [datetime]$c[0]; Event = $c[1].Trim(); Sev = $c[2].Trim(); Subject = $c[4]; Detail = $c[5]; Origin = $c[6] } }
+$h = Get-Content "$env:USERPROFILE\AIRogueDetector\rogue-history.log" | Where-Object { $_ -notlike '#*' } | ForEach-Object { $c = $_ -split ' \| '; [pscustomobject]@{ Time = [datetime]$c[0]; Event = $c[1].Trim(); Sev = $c[2].Trim(); Subject = $c[4]; Detail = $c[5]; Origin = $c[6] } }
 $h | Group-Object Event | Select-Object Name, Count                                         # how often each event happens
 $h | Where-Object Event -eq 'ALERT' | Group-Object { ($_.Subject -split ' ')[0] } | Sort-Object Count -Descending | Select-Object Name, Count   # repeat offenders
 $h | Where-Object Event -in 'ALERT', 'BURST' | Group-Object { $_.Time.Hour } | Sort-Object { [int]$_.Name } | Select-Object Name, Count       # time of day

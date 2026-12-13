@@ -63,7 +63,7 @@ if ($Mode -eq 'Status') {
     tasks run only while you are signed in, which is also when toasts can reach you.
     Both tasks: below-normal priority (7), one instance at a time, allowed on battery, catch up
     after sleep (StartWhenAvailable), launched via conhost --headless so no console ever flashes.
-    The runner is read-only. Its only file is logs\rogue-history.log (significant events, max ~2 MB).
+    The runner is read-only. Its only file is %USERPROFILE%\AIRogueDetector\rogue-history.log (significant events, max ~2 MB).
 
 .SCHEDULE RATIONALE
     Pulse every 10 min, 24x7 while signed in:
@@ -84,6 +84,6 @@ if ($Mode -eq 'Status') {
 
 .CAVEATS
     - Task Scheduler's "Last Run Result" shows the launcher's code (conhost), not the scan result.
-      Alerts live in Action Center and in logs\rogue-history.log next to the runner.
+      Alerts live in Action Center and in %USERPROFILE%\AIRogueDetector\rogue-history.log.
     - Not elevated, so the same coverage notes apply as an interactive non-admin scan.
 #>

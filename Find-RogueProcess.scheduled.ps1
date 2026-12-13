@@ -20,7 +20,9 @@
   RAM >= $AlertRamPct %, commit >= $AlertCommitPct %. Low findings never alert. A repeat of an alert
   still sitting in Action Center is refreshed silently; a new or escalated finding pops up.
 
-  History log: logs\rogue-history.log next to this script (set $HistoryPath = '' to disable).
+  History log: %USERPROFILE%\AIRogueDetector\rogue-history.log - on this laptop only, outside the repo
+  and outside OneDrive (set $HistoryPath = '' to disable). logs\rogue-history.template.log in the
+  repo shows the format.
   Significant events only - ALERT, ONGOING (hourly while still present), CLEARED (with duration),
   BURST (spike the confirm scan rejected), DAILY (one baseline per Deep run), ERROR. Quiet runs
   write nothing. Rolls to .1 at $HistoryMaxKB, so it never exceeds about 2 MB on disk.
@@ -43,7 +45,7 @@ param(
 # ------------------------------- Config -----------------------------------
 $ScannerPath     = Join-Path $PSScriptRoot 'Find-RogueProcess.ps1'
 $GuiName         = 'Find-RogueProcess-GUI.ps1'
-$HistoryPath     = Join-Path $PSScriptRoot 'logs\rogue-history.log'   # '' = no history log
+$HistoryPath     = Join-Path $env:USERPROFILE 'AIRogueDetector\rogue-history.log'   # laptop only: outside the repo and outside OneDrive. '' = no history log
 $HistoryMaxKB    = 1024    # roll to .1 above this size (one old file kept, so at most ~2 MB on disk)
 $RepeatMinutes   = 60      # a finding that is still present is re-logged (ONGOING) at most this often
 $PulseSamples    = 3; $PulseInterval   = 10   # 20 s window
