@@ -96,7 +96,7 @@ The summary projects the **minutes until the system commit limit** at the fastes
 
 AI and agent processes are recognised by their command line, for example `CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT`, MCP servers, `npx`/`uvx`, vite/webpack/uvicorn dev servers, and decoded `-EncodedCommand` payloads. A process also counts if its parent is an agent such as Claude, Cursor or Codex.
 
-**Allowlisted heavy apps** need 4x the normal limits and skip the orphan, AI and virtual-memory rules. These are the Claude desktop app and its WebView2 children, browsers, Windows itself (Memory Compression, dwm), Office and VS Code.
+**Allowlisted heavy apps** need 4x the normal limits and skip the orphan, AI and virtual-memory rules. These are the Claude desktop app and its WebView2 children, browsers, Windows itself (Memory Compression, dwm), Office, VS Code and Task Manager (its live graphs burn CPU while it writes almost nothing, which otherwise looks "hung").
 
 ### Security / harm signals
 
@@ -209,13 +209,46 @@ At the top of `Find-RogueProcess.scheduled.ps1`:
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `$LogPath` | `''` | Set a path to keep a one-line-per-run history. Nothing is written otherwise. |
+| `$HistoryPath` | `logs\rogue-history.log` | History of significant events (see below). `''` turns it off. |
+| `$HistoryMaxKB` / `$RepeatMinutes` | `1024` / `60` | Log roll-over size, and how often a still-present finding is re-logged |
 | `$PulseSamples` / `$PulseInterval` | `3` / `10` | Watch scan sampling |
 | `$ConfirmSamples` / `$ConfirmInterval` | `4` / `15` | Second-look sampling |
 | `$Gate*` | see script | Quick-check levels, set just below the scanner's own warning levels |
 | `$AlertMinutes`, `$AlertRamPct`, `$AlertCommitPct` | `60`, `92`, `90` | Memory alert levels |
 
-Run directly, the runner exits with `0` (nothing to report), `10` (Medium alert), `20` (High alert) or `1` (error). Task Scheduler's **Last Run Result** always shows `0`, because the headless launcher does not pass the code through. Your notifications, or the optional log, are the record.
+Run directly, the runner exits with `0` (nothing to report), `10` (Medium alert), `20` (High alert) or `1` (error). Task Scheduler's **Last Run Result** always shows `0`, because the headless launcher does not pass the code through. Your notifications and the history log are the record.
+
+### History log
+
+`logs\rogue-history.log`, next to the runner (git-ignored). It records **significant events only**; a quiet run writes nothing.
+
+| Event | When it is written |
+|---|---|
+| `ALERT` | A confirmed Medium/High finding, the first time it is seen or when its severity rises |
+| `ONGOING` | The same finding is still there, at most once every `$RepeatMinutes` (60) |
+| `CLEARED` | An alerted finding is gone, with how long it lasted |
+| `BURST` | The first scan saw Medium/High but the second look did not: a short spike |
+| `DAILY` | One health baseline per deep scan: process count, findings by severity, top item, RAM and commit |
+| `ERROR` | The scheduled scan failed, at most once every `$RepeatMinutes` |
+
+One line per event, with `|` between the columns:
+
+```text
+# Time | Event | Severity | Mode | Subject | Detail | Origin | Memory | Key
+2026-12-13 21:35:52 | ALERT   | MEDIUM | Pulse | pwsh.exe PID 3864 [Claude-Code-shell] | working set 2.2 GB ... | started 12-13 20:27; parents cmd.exe 10320 < claude.exe 13388 < ...; cmd pwsh.exe -NoProfile ... | RAM 51% commit 44% | r|3864|...
+2026-12-13 21:36:18 | CLEARED | MEDIUM | Pulse | pwsh.exe PID 3864 [Claude-Code-shell] | gone after 62 min (first alert 12-13 20:31) |  | RAM 51% commit 44% | r|3864|...
+```
+
+**Origin** records the process start time, its parent chain and the start of its command line, so a finding can be traced back to the session or app that launched it even after the process has exited. Fields are capped in length. The file rolls over to `.1` at 1 MB, so it never takes more than about 2 MB.
+
+To look for patterns:
+
+```powershell
+$h = Get-Content .\logs\rogue-history.log | Where-Object { $_ -notlike '#*' } | ForEach-Object { $c = $_ -split ' \| '; [pscustomobject]@{ Time = [datetime]$c[0]; Event = $c[1].Trim(); Sev = $c[2].Trim(); Subject = $c[4]; Detail = $c[5]; Origin = $c[6] } }
+$h | Group-Object Event | Select-Object Name, Count                                         # how often each event happens
+$h | Where-Object Event -eq 'ALERT' | Group-Object { ($_.Subject -split ' ')[0] } | Sort-Object Count -Descending | Select-Object Name, Count   # repeat offenders
+$h | Where-Object Event -in 'ALERT', 'BURST' | Group-Object { $_.Time.Hour } | Sort-Object { [int]$_.Name } | Select-Object Name, Count       # time of day
+```
 
 ## Tests
 

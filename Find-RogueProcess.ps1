@@ -53,7 +53,7 @@ $CheckPersistence    = $true
 $CheckModules        = $true
 $PersistenceDays     = 7       # "recent" window for persistence items
 
-$Allowlist   = @('claude','msedgewebview2','msedge','chrome','firefox','brave','opera','vivaldi','Memory Compression','MemCompression','vmmem','vmmemWSL','dwm','System','Idle','Registry','Secure System','smss','csrss','wininit','winlogon','services','lsass','LsaIso','svchost','explorer','MsMpEng','MpDefenderCoreService','SearchHost','SearchIndexer','StartMenuExperienceHost','ShellExperienceHost','fontdrvhost','sihost','ctfmon','RuntimeBroker','TextInputHost','audiodg','spoolsv','WmiPrvSE','dllhost','taskhostw','conhost','ms-teams','Teams','OUTLOOK','olk','WINWORD','EXCEL','POWERPNT','ONENOTE','Code','devenv','WindowsTerminal','OpenConsole')
+$Allowlist   = @('claude','msedgewebview2','msedge','chrome','firefox','brave','opera','vivaldi','Memory Compression','MemCompression','vmmem','vmmemWSL','dwm','System','Idle','Registry','Secure System','smss','csrss','wininit','winlogon','services','lsass','LsaIso','svchost','explorer','MsMpEng','MpDefenderCoreService','SearchHost','SearchIndexer','StartMenuExperienceHost','ShellExperienceHost','fontdrvhost','sihost','ctfmon','RuntimeBroker','TextInputHost','audiodg','spoolsv','WmiPrvSE','dllhost','taskhostw','conhost','ms-teams','Teams','OUTLOOK','olk','WINWORD','EXCEL','POWERPNT','ONENOTE','Code','devenv','WindowsTerminal','OpenConsole','Taskmgr')
 $ScriptHosts = @('powershell','pwsh','cmd','wscript','cscript','mshta','rundll32','regsvr32','certutil','bitsadmin','msbuild','installutil','regasm','regsvcs','wmic','forfiles','hh','powershell_ise')
 $Runtimes    = @('node','python','pythonw','py','bash','sh','wsl','deno','bun','java','javaw','dotnet','ruby','perl','php','uv','uvx','go','cargo','npm','npx','tsx')
 $AgentParents = @('claude','cursor','windsurf','codex','gemini','aider','ollama','goose','continue')
@@ -618,7 +618,7 @@ Write-Host ''
       Spawn churn: >= 20 children started+exited +30 (>= 6 +15)
     The summary projects minutes until the commit limit at the fastest
     grower's rate. Set $WatchMode = $false for the instant one-shot scan.
-    Allowlisted apps (Claude desktop, WebView2, browsers, OS, Office, VS Code)
+    Allowlisted apps (Claude desktop, WebView2, browsers, OS, Office, VS Code, Task Manager)
     need $AllowlistFactor (4x) the thresholds and skip orphan/AI/virtual rules.
     The archetype (stale Claude Code pwsh: 20 GB WS, 38 GB commit, 6 h,
     13,000 CPU-s, nothing written) scores ~200 -> High.
